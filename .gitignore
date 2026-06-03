@@ -1,1 +1,6 @@
 *__pycache__/
+datasets/
+runs/
+*.log
+.quick_train/
+.yolo_config/
