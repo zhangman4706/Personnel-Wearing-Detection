@@ -19,23 +19,28 @@ def train_real_dataset():
         return
 
     # ==========================
-    # 2. 载入模型 (使用之前下好的最新 YOLOv12-N 轻量版预训练模型)
+    # 2. 载入模型 (使用 YOLOv12-N 极速版预训练模型)
     # ==========================
     model = YOLO("yolov12n.pt")
     
     # ==========================
     # 3. 启动 GPU 训练
     # ==========================
-    # 实战训练通常需要跑个几百轮（比如100），为了不至于太久，您可以随时在命令行按 Ctrl+C 中断，它会自动保存目前的最佳权重。
     results = model.train(
         data=dataset_yaml, 
-        epochs=100,         # 工业实战建议至少 100~300 个 epoch 以达到最佳召回率
-        imgsz=640,          # 针对安全帽、手套等小目标，640 或 800 分辨率较好
+        epochs=300,         # 设定 300 轮训练
+        patience=50,        # 早停增大为 50 轮，留足收敛空间
+        imgsz=640,          # 640 分辨率
         device="0",         # 绑定当前主力 GPU
-        batch=8,            # 降低 Batch 以防爆显存
-        cache=False,        # 您的内存已满，关闭缓存以防系统崩溃
-        workers=0,          # 【核心修复】：关闭 Windows 多进程加载，彻底解决 [WinError 1455] 页面文件太小报错！
-        plots=True          # 自动保存精准度曲线、混淆矩阵等好看的可视化评估图
+        batch=8,            # 设定合理的 batch_size
+        optimizer="auto",   # 回归自动选择以匹配 SGD 优化器
+        cos_lr=True,        # 开启余弦学习率策略
+        label_smoothing=0.0,# 关闭标签平滑，释放在小数据集上的最大召回潜力
+        close_mosaic=10,    # 在最后 10 轮关闭 Mosaic 增强以稳定模型收敛
+        cache=False,        # 关闭缓存防止内存溢出
+        workers=0,          # 关闭 Windows 多进程加载，彻底解决内存抖动报错
+        plots=True,         # 自动保存图表
+        amp=True            # 启用 AMP 混合精度训练，Nano 在 AMP 下收敛极其稳定且速度提升一倍
     )
     
     print("\n🎉 真实数据集训练完成！")
